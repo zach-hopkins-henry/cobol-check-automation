@@ -10,20 +10,17 @@ export PATH=$PATH:/usr/lpp/zowe/cli/node/bin
 # Check Java availability
 java -version
 
-# Set ZOWE_USERNAME
-ZOWE_USERNAME="Z82797"  # Replace with the actual username
-
 # Change to the cobolcheck directory
-cd cobolcheck
+cd cobolcheck || exit 1
 echo "Changed to $(pwd)"
 ls -al
 
 # Make cobolcheck executable
-chmod +x cobolcheck
-echo "Made cobolcheck executable"
+chmod +x bin/cobolcheck
+echo "Made bin/cobolcheck executable"
 
 # Make script in scripts directory executable
-cd scripts
+cd scripts || exit 1
 chmod +x linux_gnucobol_run_tests
 echo "Made linux_gnucobol_run_tests executable"
 cd ..
@@ -34,7 +31,7 @@ run_cobolcheck() {
   echo "Running cobolcheck for $program"
 
   # Run cobolcheck, but don't exit if it fails
-  ./cobolcheck -p $program
+  ./bin/cobolcheck -p $program
   echo "Cobolcheck execution completed for $program (exceptions may have occurred)"
 
   # Check if CC##99.CBL was created, regardless of cobolcheck exit status
