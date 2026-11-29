@@ -11,7 +11,7 @@ export PATH=$PATH:/usr/lpp/zowe/cli/node/bin
 java -version
 
 # Change to the cobolcheck directory
-cd cobolcheck || exit 1
+cd cobol-check || exit 1
 echo "Changed to $(pwd)"
 ls -al
 
