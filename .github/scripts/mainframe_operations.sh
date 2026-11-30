@@ -46,12 +46,21 @@ run_cobolcheck() {
     echo "CC##99.CBL not found for $program"
   fi
 
-  # Copy the JCL file if it exists
+  # Upload COBOL source file if it exists
+  if [ -f "../${program}.cbl" ]; then
+    zowe zos-files upload file-to-data-set "../${program}.cbl" "${ZOWE_USERNAME}.CBL($program)"
+    echo "Uploaded ${program}.cbl to ${ZOWE_USERNAME}.CBL($program)"
+  elif [ -f "../${program}.CBL" ]; then
+    zowe zos-files upload file-to-data-set "../${program}.CBL" "${ZOWE_USERNAME}.CBL($program)"
+    echo "Uploaded ${program}.CBL to ${ZOWE_USERNAME}.CBL($program)"
+  fi
+
+  # Upload JCL file if it exists
   if [ -f "../${program}.JCL" ]; then
     if zowe zos-files upload file-to-data-set "../${program}.JCL" "${ZOWE_USERNAME}.JCL($program)"; then
       echo "Uploaded ${program}.JCL to ${ZOWE_USERNAME}.JCL($program)"
     else
-      echo "Failed to copy ${program}.JCL to ${ZOWE_USERNAME}.JCL($program)"
+      echo "Failed to upload ${program}.JCL to ${ZOWE_USERNAME}.JCL($program)"
     fi
   else
     echo "${program}.JCL not found"
