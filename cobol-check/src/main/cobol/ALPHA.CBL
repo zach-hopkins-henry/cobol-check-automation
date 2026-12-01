@@ -13,15 +13,15 @@
            05  WS-FIELD-2           PIC X(80).
            05  WS-TABLE-1.
                10  WS-TABLE-1-ENTRY OCCURS 5
-                       INDEXED BY table-1-ix.
-                   15  ws-thing-1   pic x(5).
-                   15  ws-thing-2   pic x(5).
-           05  ws-table-2.
-               10  ws-table-2-entry occurs 5
-                       indexed by table-2-ix.
-                   15  ws-thing-3   pic x(5).
-                   15  ws-thing-4   pic x(5).
-           05  ws-display-numeric   pic 999.
+                       INDEXED BY TABLE-1-IX.
+                   15  WS-THING-1   PIC X(5).
+                   15  WS-THING-2   PIC X(5).
+           05  WS-TABLE-2.
+               10  WS-TABLE-2-ENTRY OCCURS 5
+                       INDEXED BY TABLE-2-IX.
+                   15  WS-THING-3   PIC X(5).
+                   15  WS-THING-4   PIC X(5).
+           05  WS-DISPLAY-NUMERIC   PIC 999.
        PROCEDURE DIVISION.
            GOBACK.
       
