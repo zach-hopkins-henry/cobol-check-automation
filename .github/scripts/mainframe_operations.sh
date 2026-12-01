@@ -15,10 +15,6 @@ cd cobol-check || exit 1
 echo "Changed to $(pwd)"
 ls -al
 
-# Make cobolcheck executable
-chmod +x bin/cobolcheck
-echo "Made bin/cobolcheck executable"
-
 # Make script in scripts directory executable
 cd scripts || exit 1
 chmod +x linux_gnucobol_run_tests
@@ -30,15 +26,17 @@ run_cobolcheck() {
   program=$1
   echo "Running cobolcheck for $program"
 
-  # Run cobolcheck, but don't exit if it fails
-  ./bin/cobolcheck -p $program
-  echo "Cobolcheck execution completed for $program (exceptions may have occurred)"
+  # Remove any previous CC##99.CBL before generating a new one
+  rm -f CC##99.CBL
 
-  # Check if CC##99.CBL was created, regardless of cobolcheck exit status
+  # Run cobolcheck using Java directly on the JAR
+  java -jar bin/cobol-check-0.2.19.jar -p "$program"
+  echo "Cobolcheck execution completed for $program"
+
+  # Upload generated CC##99.CBL to MVS dataset if created
   if [ -f "CC##99.CBL" ]; then
-    # Copy to the MVS dataset
-    if cp 'CC##99.CBL' "//'${ZOWE_USERNAME}.CBL($program)'"; then
-      echo "Copied CC##99.CBL to ${ZOWE_USERNAME}.CBL($program)"
+    if zowe zos-files upload file-to-data-set "CC##99.CBL" "${ZOWE_USERNAME}.CBL($program)"; then
+      echo "Uploaded CC##99.CBL to ${ZOWE_USERNAME}.CBL($program)"
     else
       echo "Failed to copy CC##99.CBL to ${ZOWE_USERNAME}.CBL($program)"
     fi
@@ -46,29 +44,22 @@ run_cobolcheck() {
     echo "CC##99.CBL not found for $program"
   fi
 
-  # Upload COBOL source file if it exists
-  if [ -f "../${program}.cbl" ]; then
-    zowe zos-files upload file-to-data-set "../${program}.cbl" "${ZOWE_USERNAME}.CBL($program)"
-    echo "Uploaded ${program}.cbl to ${ZOWE_USERNAME}.CBL($program)"
-  elif [ -f "../${program}.CBL" ]; then
-    zowe zos-files upload file-to-data-set "../${program}.CBL" "${ZOWE_USERNAME}.CBL($program)"
-    echo "Uploaded ${program}.CBL to ${ZOWE_USERNAME}.CBL($program)"
-  fi
-
   # Upload JCL file if it exists
-  if [ -f "../${program}.JCL" ]; then
-    if zowe zos-files upload file-to-data-set "../${program}.JCL" "${ZOWE_USERNAME}.JCL($program)"; then
-      echo "Uploaded ${program}.JCL to ${ZOWE_USERNAME}.JCL($program)"
+  if [ -f "../jcl/${program}.JCL" ]; then
+    if zowe zos-files upload file-to-data-set "../jcl/${program}.JCL" "${ZOWE_USERNAME}.JCL($program)"; then
+      echo "Uploaded jcl/${program}.JCL to ${ZOWE_USERNAME}.JCL($program)"
+      echo "Submitting ${ZOWE_USERNAME}.JCL($program)..."
+      zowe zos-jobs submit data-set "${ZOWE_USERNAME}.JCL($program)" --vasc
     else
-      echo "Failed to upload ${program}.JCL to ${ZOWE_USERNAME}.JCL($program)"
+      echo "Failed to upload jcl/${program}.JCL to ${ZOWE_USERNAME}.JCL($program)"
     fi
   else
-    echo "${program}.JCL not found"
+    echo "jcl/${program}.JCL not found"
   fi
 }
 
 # Run for each program
-for program in NUMBERS EMPPAY DEPTPAY; do
+for program in ALPHA NUMBERS EMPPAY DEPTPAY; do
   run_cobolcheck $program
 done
 
