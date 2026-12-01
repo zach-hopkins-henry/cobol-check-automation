@@ -52,9 +52,15 @@ run_cobolcheck() {
       echo "Submitting ${ZOWE_USERNAME}.JCL($program)..."
       JOBID=$(zowe zos-jobs submit data-set "${ZOWE_USERNAME}.JCL($program)" --wfo --rff jobid)
       RETCODE=$(zowe zos-jobs view job-status-by-jobid "$JOBID" --rff retcode)
-      echo "Job $JOBID completed with status: $RETCODE"
-      SPOOL_ID=$(zowe zos-jobs list spool-files-by-jobid "$JOBID" --rff id ddname | awk '$2=="SYSOUT" {print $1}')
-      [ -n "$SPOOL_ID" ] && zowe zos-jobs view spool-file-by-id "$JOBID" "$SPOOL_ID"
+      echo "=================================================="
+      echo "Job $JOBID ($program) finished with: $RETCODE"
+      echo "=================================================="
+      SPOOL_ID=$(zowe zos-jobs list spool-files-by-jobid "$JOBID" --rff id ddname | awk '$2=="SYSOUT" {print $1}' | tail -n 1)
+      if [ -n "$SPOOL_ID" ]; then
+        zowe zos-jobs view spool-file-by-id "$JOBID" "$SPOOL_ID"
+      else
+        echo "No SYSOUT spool file found for $JOBID"
+      fi
     else
       echo "Failed to upload jcl/${program}.JCL to ${ZOWE_USERNAME}.JCL($program)"
     fi
