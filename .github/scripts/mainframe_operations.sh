@@ -30,15 +30,16 @@ run_cobolcheck() {
   rm -f CC##99.CBL
 
   # Run cobolcheck using Java directly on the JAR
-  java -jar bin/cobol-check-0.2.19.jar -p "$program"
+  java -jar bin/cobol-check-0.2.19.jar -c config.properties -p "$program"
   echo "Cobolcheck execution completed for $program"
 
   # Upload generated CC##99.CBL to MVS dataset if created
-  if [ -f "CC##99.CBL" ]; then
-    if zowe zos-files upload file-to-data-set "CC##99.CBL" "${ZOWE_USERNAME}.CBL($program)"; then
-      echo "Uploaded CC##99.CBL to ${ZOWE_USERNAME}.CBL($program)"
+  GENERATED_CBL=$(find . -name "CC##99.CBL" | head -n 1)
+  if [ -n "$GENERATED_CBL" ]; then
+    if zowe zos-files upload file-to-data-set "$GENERATED_CBL" "${ZOWE_USERNAME}.CBL($program)"; then
+      echo "Uploaded $GENERATED_CBL to ${ZOWE_USERNAME}.CBL($program)"
     else
-      echo "Failed to copy CC##99.CBL to ${ZOWE_USERNAME}.CBL($program)"
+      echo "Failed to copy $GENERATED_CBL to ${ZOWE_USERNAME}.CBL($program)"
     fi
   else
     echo "CC##99.CBL not found for $program"
