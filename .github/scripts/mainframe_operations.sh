@@ -24,10 +24,12 @@ cd ..
 # Function to run cobolcheck and copy files
 run_cobolcheck() {
   program=$1
+  echo "=================================================="
   echo "Running cobolcheck for $program"
+  echo "=================================================="
 
   # Remove any previous CC##99.CBL before generating a new one
-  rm -f CC##99.CBL
+  rm -f CC##99.CBL testruns/CC##99.CBL
 
   # Run cobolcheck using Java directly on the JAR
   java -jar bin/cobol-check-0.2.19.jar -c config.properties -p "$program"
@@ -39,10 +41,11 @@ run_cobolcheck() {
     if zowe zos-files upload file-to-data-set "$GENERATED_CBL" "${ZOWE_USERNAME}.CBL($program)"; then
       echo "Uploaded $GENERATED_CBL to ${ZOWE_USERNAME}.CBL($program)"
     else
-      echo "Failed to copy $GENERATED_CBL to ${ZOWE_USERNAME}.CBL($program)"
+      echo "Failed to upload $GENERATED_CBL to ${ZOWE_USERNAME}.CBL($program)"
     fi
   else
     echo "CC##99.CBL not found for $program"
+    return
   fi
 
   # Upload JCL file if it exists
@@ -50,12 +53,12 @@ run_cobolcheck() {
     if zowe zos-files upload file-to-data-set "../jcl/${program}.JCL" "${ZOWE_USERNAME}.JCL($program)"; then
       echo "Uploaded jcl/${program}.JCL to ${ZOWE_USERNAME}.JCL($program)"
       echo "Submitting ${ZOWE_USERNAME}.JCL($program)..."
-      JOBID=$(zowe zos-jobs submit data-set "${ZOWE_USERNAME}.JCL($program)" --wfo --rff jobid)
-      RETCODE=$(zowe zos-jobs view job-status-by-jobid "$JOBID" --rff retcode)
+      JOBID=$(zowe zos-jobs submit data-set "${ZOWE_USERNAME}.JCL($program)" --wfo --rff jobid --rft string)
+      RETCODE=$(zowe zos-jobs view job-status-by-jobid "$JOBID" --rff retcode --rft string)
       echo "=================================================="
       echo "Job $JOBID ($program) finished with: $RETCODE"
       echo "=================================================="
-      SPOOL_ID=$(zowe zos-jobs list spool-files-by-jobid "$JOBID" --rff id ddname | awk '$2=="SYSOUT" {print $1}' | tail -n 1)
+      SPOOL_ID=$(zowe zos-jobs list spool-files-by-jobid "$JOBID" --rff id ddname --rft table | awk '$2=="SYSOUT" {print $1}' | tail -n 1)
       if [ -n "$SPOOL_ID" ]; then
         zowe zos-jobs view spool-file-by-id "$JOBID" "$SPOOL_ID"
       else
@@ -71,7 +74,7 @@ run_cobolcheck() {
 
 # Run for each program
 for program in ALPHA NUMBERS EMPPAY DEPTPAY; do
-  run_cobolcheck $program
+  run_cobolcheck "$program"
 done
 
 echo "Mainframe operations completed"
